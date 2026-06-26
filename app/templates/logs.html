@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Post Logs{% endblock %}
+{% block content %}
+
+<h1>Post Logs</h1>
+
+<div class="card">
+    <form method="GET" action="/logs" class="flex gap" style="align-items:end">
+        <div class="form-group" style="margin-bottom:0">
+            <label>Filter by Outlet</label>
+            <select name="outlet_id" onchange="this.form.submit()">
+                <option value="0">All Outlets</option>
+                {% for o in outlets %}
+                <option value="{{ o.id }}" {% if selected_outlet == o.id %}selected{% endif %}>{{ o.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    {% if logs %}
+    <table>
+        <thead>
+            <tr>
+                <th>Time</th>
+                <th>Outlet ID</th>
+                <th>Special ID</th>
+                <th>Status</th>
+                <th>Error / Response</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for log in logs %}
+            <tr>
+                <td class="text-muted">{{ log.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                <td>{{ log.outlet_id }}</td>
+                <td>#{{ log.special_id }}</td>
+                <td>
+                    {% if log.status == 'success' or log.status == 'posted' %}
+                    <span class="badge badge-success">{{ log.status }}</span>
+                    {% elif log.status == 'failed' %}
+                    <span class="badge badge-danger">{{ log.status }}</span>
+                    {% else %}
+                    <span class="badge badge-warning">{{ log.status }}</span>
+                    {% endif %}
+                </td>
+                <td style="max-width:300px;overflow:hidden;text-overflow:ellipsis;font-size:12px">
+                    {% if log.error_message %}
+                    <span title="{{ log.error_message }}">{{ log.error_message[:100] }}{% if log.error_message|length > 100 %}...{% endif %}</span>
+                    {% elif log.gbp_response %}
+                    <span title="{{ log.gbp_response }}" class="text-muted">Response logged</span>
+                    {% else %}
+                    <span class="text-muted">—</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="text-muted">No logs yet.</p>
+    {% endif %}
+</div>
+
+{% endblock %}

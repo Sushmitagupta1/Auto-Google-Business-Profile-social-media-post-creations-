@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.env
+gbp_posts.db
+build/
+dist/
+*.spec

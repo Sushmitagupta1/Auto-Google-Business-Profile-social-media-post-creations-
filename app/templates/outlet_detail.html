@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}{{ outlet.name }} — Settings{% endblock %}
+{% block content %}
+
+<div class="flex-between mb-10">
+    <h1>{{ outlet.name }}</h1>
+    <div class="flex gap">
+        <a href="/" class="btn btn-outline btn-sm">&larr; Dashboard</a>
+        <a href="/outlets/{{ outlet.id }}/edit" class="btn btn-gold btn-sm">Edit</a>
+    </div>
+</div>
+
+<div class="outlet-grid">
+    <div class="card">
+        <div class="card-header"><h3>Google Connection</h3></div>
+        {% set account = outlet.google_account %}
+        {% if account and account.get_oauth_token() %}
+        <p><span class="oauth-pill ok">&#10003; Connected</span></p>
+        <p class="text-muted mt-10">Google account {% if account.email %}{{ account.email }}{% endif %} is authorized.
+           This account is shared by {{ account.outlets|length }} outlet(s).</p>
+        <a href="/auth/google/{{ outlet.id }}" class="btn btn-outline-gold btn-sm mt-10">Re-authorize</a>
+        {% else %}
+        <p><span class="oauth-pill no">&#10007; Not connected</span></p>
+        <p class="text-muted mt-10">Connect your Google account to enable auto-posting.
+           One Google account can manage multiple outlets.</p>
+        <a href="/auth/google/{{ outlet.id }}" class="btn btn-gold btn-sm mt-10">Connect Google Account</a>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <div class="card-header"><h3>Details</h3></div>
+        <table style="width:100%;font-size:14px;border-collapse:collapse">
+            <tr><td style="padding:6px 0;color:#888">Status</td>
+                <td><span class="badge {% if outlet.is_active %}badge-success{% else %}badge-neutral{% endif %}">{{ 'Active' if outlet.is_active else 'Inactive' }}</span></td></tr>
+            <tr><td style="padding:6px 0;color:#888">Google Account</td><td>{{ outlet.google_account_email or '—' }}</td></tr>
+            <tr><td style="padding:6px 0;color:#888">Location ID</td><td style="font-size:12px">{{ outlet.google_location_id or '—' }}</td></tr>
+            <tr><td style="padding:6px 0;color:#888">Post Time</td><td>{{ outlet.post_time }}</td></tr>
+            <tr><td style="padding:6px 0;color:#888">Timezone</td><td>{{ outlet.timezone }}</td></tr>
+            <tr><td style="padding:6px 0;color:#888">Templates</td><td>{{ outlet.templates|length }} <a href="/outlets/{{ outlet.id }}/templates" style="font-size:12px">manage</a></td></tr>
+            <tr><td style="padding:6px 0;color:#888">Total Posts</td><td>{{ outlet.specials|length }}</td></tr>
+        </table>
+    </div>
+</div>
+
+<div style="margin-top:8px;display:flex;gap:8px">
+    <a href="/outlets/{{ outlet.id }}/templates" class="btn btn-outline btn-sm">Manage Templates</a>
+    <a href="/outlets/{{ outlet.id }}/specials" class="btn btn-outline btn-sm">View All Posts</a>
+</div>
+
+{% endblock %}

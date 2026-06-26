@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Posts — {{ outlet.name }}{% endblock %}
+{% block content %}
+
+<div class="flex-between mb-10">
+    <h1>Posts: {{ outlet.name }}</h1>
+    <div class="flex gap">
+        <a href="/outlets/{{ outlet.id }}" class="btn btn-outline btn-sm">&larr; Settings</a>
+    </div>
+</div>
+
+{% if specials %}
+<div style="overflow-x:auto">
+<table style="width:100%;font-size:13px">
+    <thead>
+        <tr>
+            <th>Date</th>
+            <th>Title</th>
+            <th>Price</th>
+            <th>Status</th>
+            <th>Image</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for s in specials %}
+        <tr>
+            <td>{{ s.post_date.isoformat() }}</td>
+            <td><strong>{{ s.title }}</strong></td>
+            <td>
+                {% if s.price %}${{ "%.2f"|format(s.price) }}{% endif %}
+                {% if s.original_price %}<br><small class="text-muted">was ${{ "%.2f"|format(s.original_price) }}</small>{% endif %}
+            </td>
+            <td>
+                {% if s.is_posted %}
+                <span class="badge badge-success">Posted</span>
+                {% elif s.status == 'failed' %}
+                <span class="badge badge-danger" title="{{ s.error_log or '' }}">Failed</span>
+                {% elif s.status == 'pending' %}
+                <span class="badge badge-warning">Pending</span>
+                {% else %}
+                <span class="badge badge-neutral">{{ s.status }}</span>
+                {% endif %}
+            </td>
+            <td>
+                {% if s.image_path %}
+                <a href="/{{ s.image_path }}" target="_blank" class="btn btn-outline btn-sm">View</a>
+                {% else %}
+                <span class="text-muted">—</span>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+{% else %}
+<div style="text-align:center;padding:60px 20px">
+    <p class="text-muted">No posts yet.</p>
+    <a href="/" class="btn btn-gold btn-sm mt-10">Create one from Dashboard</a>
+</div>
+{% endif %}
+
+{% endblock %}

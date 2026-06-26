@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}New Post — {{ outlet.name }}{% endblock %}
+{% block content %}
+
+<h1>New Post for {{ outlet.name }}</h1>
+
+<div class="card" style="max-width:520px">
+    <form method="POST" enctype="multipart/form-data">
+        <div class="form-group">
+            <label>Title *</label>
+            <input type="text" name="title" required placeholder="e.g. Summer Smoothie Bowl">
+        </div>
+        <div class="form-group">
+            <label>Description</label>
+            <textarea name="description" rows="3" placeholder="What's today's special?"></textarea>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Price ($)</label>
+                <input type="number" name="price" step="0.01" min="0" value="0" placeholder="9.99">
+            </div>
+            <div class="form-group">
+                <label>Original Price ($)</label>
+                <input type="number" name="original_price" step="0.01" min="0" value="0" placeholder="12.99">
+            </div>
+        </div>
+        <div class="form-group">
+            <label>Post Date</label>
+            <input type="date" name="post_date" value="{{ today }}">
+        </div>
+        <div class="flex gap mt-10">
+            <button type="submit" class="btn btn-gold">Create & Post</button>
+            <a href="/" class="btn btn-outline">Dashboard</a>
+        </div>
+    </form>
+</div>
+
+{% endblock %}

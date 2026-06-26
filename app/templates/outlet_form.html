@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if outlet else 'New' }} Outlet{% endblock %}
+{% block content %}
+
+<h1>{{ 'Edit' if outlet else 'New' }} Outlet</h1>
+
+<div class="card" style="max-width:640px">
+    <form method="POST" action="{{ '/outlets/' ~ outlet.id ~ '/edit' if outlet else '/outlets/new' }}">
+        <div class="form-group">
+            <label>Outlet Name</label>
+            <input type="text" name="name" value="{{ outlet.name if outlet else '' }}" required>
+        </div>
+
+        <div class="form-group">
+            <label>Google Account</label>
+            <select name="google_account_id">
+                <option value="0">— Create new —</option>
+                {% for a in accounts %}
+                <option value="{{ a.id }}" {% if outlet and outlet.google_account_id == a.id %}selected{% endif %}>
+                    {{ a.email or 'Account #' ~ a.id }} ({{ a.outlets|length }} outlets)
+                </option>
+                {% endfor %}
+            </select>
+            <small class="text-muted">Link to an existing Google account, or leave blank to create later.</small>
+        </div>
+
+        <div class="form-group">
+            <label>Google Account Email</label>
+            <input type="email" name="google_account_email" value="{{ outlet.google_account_email if outlet else '' }}" placeholder="manager@example.com">
+            <small class="text-muted">Used to identify which Gmail manages this GBP location.</small>
+        </div>
+
+        <div class="form-group">
+            <label>Google Location ID</label>
+            <input type="text" name="google_location_id" value="{{ outlet.google_location_id if outlet else '' }}" placeholder="accounts/123456/locations/789012">
+            <small class="text-muted">Format: accounts/{accountId}/locations/{locationId}</small>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>Timezone</label>
+                <select name="timezone">
+                    <option value="US/Eastern" {% if outlet and outlet.timezone == 'US/Eastern' %}selected{% endif %}>US/Eastern</option>
+                    <option value="US/Central" {% if outlet and outlet.timezone == 'US/Central' %}selected{% endif %}>US/Central</option>
+                    <option value="US/Mountain" {% if outlet and outlet.timezone == 'US/Mountain' %}selected{% endif %}>US/Mountain</option>
+                    <option value="US/Pacific" {% if outlet and outlet.timezone == 'US/Pacific' %}selected{% endif %}>US/Pacific</option>
+                    <option value="UTC" {% if not outlet or outlet.timezone == 'UTC' %}selected{% endif %}>UTC</option>
+                    <option value="Europe/London" {% if outlet and outlet.timezone == 'Europe/London' %}selected{% endif %}>Europe/London</option>
+                    <option value="Asia/Kolkata" {% if outlet and outlet.timezone == 'Asia/Kolkata' %}selected{% endif %}>Asia/Kolkata</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Post Time (24h)</label>
+                <input type="time" name="post_time" value="{{ outlet.post_time if outlet else '09:00' }}">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Accent Color</label>
+            <div class="inline-flex" style="flex-wrap:wrap">
+                {% for c in colors %}
+                <label class="inline-flex" style="cursor:pointer;margin-right:8px">
+                    <input type="radio" name="accent_color" value="{{ c.value }}"
+                        {% if (outlet and outlet.accent_color == c.value) or (not outlet and c.value == '#D4645C') %}checked{% endif %}
+                        style="display:none">
+                    <span class="color-swatch" style="background:{{ c.value }}"
+                        onclick="this.parentElement.querySelector('input').checked=true; document.querySelectorAll('.color-swatch').forEach(s=>s.style.borderColor='transparent'); this.style.borderColor='#5C4033'"></span>
+                    <small>{{ c.label }}</small>
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+
+        {% if outlet %}
+        <div class="form-group">
+            <label>
+                <input type="checkbox" name="is_active" value="true" {% if outlet.is_active %}checked{% endif %}>
+                Active
+            </label>
+        </div>
+        {% endif %}
+
+        <div class="flex gap" style="margin-top:20px">
+            <button type="submit" class="btn btn-gold">{{ 'Save' if outlet else 'Create' }} Outlet</button>
+            <a href="/outlets/" class="btn btn-outline">Cancel</a>
+        </div>
+    </form>
+</div>
+
+{% endblock %}

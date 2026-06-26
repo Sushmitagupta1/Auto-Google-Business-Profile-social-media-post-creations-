@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Outlet Settings{% endblock %}
+{% block content %}
+
+<div class="flex-between mb-10">
+    <h1>Outlet Settings</h1>
+    <a href="/outlets/new" class="btn btn-gold btn-sm">+ Add Outlet</a>
+</div>
+
+{% if outlets %}
+<div class="outlet-grid">
+    {% for o in outlets %}
+    <div class="outlet-card" style="border-top: 3px solid {{ o.accent_color or '#D4645C' }}">
+        <div class="outlet-head">
+            <div>
+                <div class="name">{{ o.name }}</div>
+                <div class="email">{{ o.google_account_email or 'No email' }}</div>
+            </div>
+            <span class="badge {% if o.is_active %}badge-success{% else %}badge-neutral{% endif %}">
+                {{ 'Active' if o.is_active else 'Inactive' }}
+            </span>
+        </div>
+        <div class="outlet-body">
+            <div style="font-size:13px;margin-bottom:8px">
+                <div style="display:flex;gap:16px;flex-wrap:wrap">
+                    <span><strong>Post time:</strong> {{ o.post_time or '09:00' }}</span>
+                    <span><strong>Timezone:</strong> {{ o.timezone }}</span>
+                </div>
+                <div style="margin-top:6px">
+                    {% if o.google_account and o.google_account.get_oauth_token() %}
+                    <span class="oauth-pill ok">&#10003; Google connected</span>
+                    {% else %}
+                    <span class="oauth-pill no">&#10007; Not connected</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="outlet-actions">
+                <a href="/outlets/{{ o.id }}" class="btn btn-outline-gold btn-sm">Manage</a>
+                <a href="/outlets/{{ o.id }}/edit" class="btn btn-outline btn-sm">Edit</a>
+                <a href="/outlets/{{ o.id }}/templates" class="btn btn-outline btn-sm">Templates</a>
+                <a href="/outlets/{{ o.id }}/specials" class="btn btn-outline btn-sm">Posts</a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div style="text-align:center;padding:60px 20px">
+    <p class="text-muted" style="font-size:16px">No outlets yet.</p>
+    <a href="/outlets/new" class="btn btn-gold mt-10">+ Add Your First Outlet</a>
+</div>
+{% endif %}
+
+{% endblock %}

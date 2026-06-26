@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if template else 'New' }} Template{% endblock %}
+{% block content %}
+
+<h1>{{ 'Edit' if template else 'New' }} Template — {{ outlet.name }}</h1>
+
+<div class="card" style="max-width:800px">
+    <form method="POST" action="{{ '/templates/' ~ template.id ~ '/edit' if template else '/outlets/' ~ outlet.id ~ '/templates/new' }}">
+        <div class="form-group">
+            <label>Template Name</label>
+            <input type="text" name="name" value="{{ template.name if template else '' }}" required>
+        </div>
+
+        <div class="form-group">
+            <label>Use a preset (optional)</label>
+            <select id="preset-select" onchange="loadPreset(this.value)">
+                <option value="">— Custom —</option>
+                {% for key, preset in presets.items() %}
+                <option value="{{ key }}">{{ key | replace('_', ' ') | title }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>Body Template (Jinja2)</label>
+            <textarea name="body_template" id="body-template" rows="10" required>{{ template.body_template if template else presets['default'] }}</textarea>
+            <small class="text-muted">
+                Available variables:
+                <code>{<!-- -->{ outlet_name }}</code>,
+                <code>{<!-- -->{ title }}</code>,
+                <code>{<!-- -->{ description }}</code>,
+                <code>{<!-- -->{ price }}</code>,
+                <code>{<!-- -->{ original_price }}</code>,
+                <code>{<!-- -->{ discount_pct }}</code>,
+                <code>{<!-- -->{ day_name }}</code>,
+                <code>{<!-- -->{ date }}</code>
+            </small>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>Topic Type</label>
+                <select name="topic_type">
+                    <option value="STANDARD" {% if template and template.topic_type == 'STANDARD' %}selected{% endif %}>Standard (What's New)</option>
+                    <option value="OFFER" {% if template and template.topic_type == 'OFFER' %}selected{% endif %}>Offer</option>
+                    <option value="EVENT" {% if template and template.topic_type == 'EVENT' %}selected{% endif %}>Event</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>CTA Button Type</label>
+                <select name="cta_type">
+                    <option value="LEARN_MORE" {% if template and template.cta_type == 'LEARN_MORE' %}selected{% endif %}>Learn More</option>
+                    <option value="BOOK" {% if template and template.cta_type == 'BOOK' %}selected{% endif %}>Book</option>
+                    <option value="ORDER" {% if template and template.cta_type == 'ORDER' %}selected{% endif %}>Order</option>
+                    <option value="SHOP" {% if template and template.cta_type == 'SHOP' %}selected{% endif %}>Shop</option>
+                    <option value="SIGN_UP" {% if template and template.cta_type == 'SIGN_UP' %}selected{% endif %}>Sign Up</option>
+                    <option value="CALL" {% if template and template.cta_type == 'CALL' %}selected{% endif %}>Call</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>CTA URL</label>
+            <input type="url" name="cta_url" value="{{ template.cta_url if template else '' }}" placeholder="https://example.com/offer">
+        </div>
+
+        {% if template %}
+        <div class="form-group">
+            <label><input type="checkbox" name="is_active" value="true" {% if template.is_active %}checked{% endif %}> Active</label>
+        </div>
+        {% endif %}
+
+        <div class="flex gap mt-20">
+            <button type="submit" class="btn btn-gold">{{ 'Save' if template else 'Create' }}</button>
+            <a href="/outlets/{{ outlet.id }}/templates" class="btn btn-outline">Cancel</a>
+        </div>
+    </form>
+</div>
+
+<script>
+function loadPreset(key) {
+    if (!key) return;
+    const presets = {{ presets | tojson | safe }};
+    if (presets[key]) {
+        document.getElementById('body-template').value = presets[key];
+    }
+}
+</script>
+
+{% endblock %}

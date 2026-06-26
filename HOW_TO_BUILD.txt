@@ -1,0 +1,21 @@
+HOW TO BUILD THE STANDALONE APP
+==================================
+
+Requirements: Python must be installed on THIS computer (not needed on target PC)
+
+Steps:
+1. Double-click "build_app.bat"
+   - It installs PyInstaller
+   - Packages everything into "dist\GBP Auto Poster\" folder
+
+2. Copy the ENTIRE folder "dist\GBP Auto Poster\" to the other PC via USB/drive
+
+3. On the other PC:
+   - Double-click "GBP Auto Poster.exe"
+   - Open http://localhost:8000 in browser
+   - Done — no Python or anything else needed
+
+NOTES:
+- The .env file is included — set your Google OAuth credentials before building
+- The first run creates gbp_posts.db (SQLite) in the same folder
+- All data stays local in that folder

@@ -1,0 +1,802 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+
+{% if msg %}
+<div id="flash" style="background:#e6f4ea;border:1px solid #ceead6;color:#1e8e3e;padding:12px 20px;border-radius:8px;margin-bottom:16px;font-size:14px;display:flex;justify-content:space-between;align-items:center">
+    <span>{{ msg }}</span>
+    <button onclick="this.parentElement.remove()" style="background:none;border:none;color:#1e8e3e;font-size:18px;cursor:pointer">&times;</button>
+</div>
+{% endif %}
+
+{% if data or companies %}
+
+<!-- ===== TOP STATS ===== -->
+<div class="stats-row">
+    <div class="stat-pill highlight"><div class="num">{{ tp }}</div><div class="lbl">Posted Today</div></div>
+    <div class="stat-pill"><div class="num">{{ tv }}</div><div class="lbl">Views (7d)</div></div>
+    <div class="stat-pill"><div class="num">{{ tc }}</div><div class="lbl">Clicks (7d)</div></div>
+    <div class="stat-pill"><div class="num">{{ tca }}</div><div class="lbl">Calls (7d)</div></div>
+    <div class="stat-pill"><div class="num">{{ td }}</div><div class="lbl">Directions (7d)</div></div>
+</div>
+
+<!-- ===== TOOLBAR ===== -->
+<div style="margin-bottom:16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+    <button class="btn btn-outline-gold btn-sm" onclick="toggle('addCompanySection')">+ Add Company</button>
+    <button class="btn btn-outline btn-sm" onclick="toggle('insightsSection')">📊 Insights</button>
+    <button class="btn btn-outline btn-sm" onclick="toggle('calendarSection')">📅 Calendar</button>
+    <button class="btn btn-outline btn-sm" onclick="toggle('reviewsSection')">⭐ Reviews</button>
+</div>
+
+<div id="addCompanySection" style="display:none;margin-bottom:16px">
+<div class="card" style="max-width:480px">
+    <div class="flex-between"><h2>New Company</h2><div><button class="btn btn-sm btn-outline" onclick="toggle('addCompanySection')" style="margin-right:8px">← Back</button><button class="close-btn" onclick="toggle('addCompanySection')">&times;</button></div></div>
+    <form method="POST" action="/companies/new">
+        <div class="form-group">
+            <label>Company Name</label>
+            <input type="text" name="name" required placeholder="e.g. Upper Crust Bakery">
+        </div>
+        <div class="flex gap" style="margin-top:12px">
+            <button type="submit" class="btn btn-gold">Create Company</button>
+            <button type="button" class="btn btn-outline" onclick="toggle('addCompanySection')">Cancel</button>
+        </div>
+    </form>
+</div>
+</div>
+
+<!-- ===== INSIGHTS ===== -->
+<div id="insightsSection" style="display:none;margin-bottom:16px">
+<style>
+    .insight-card { background: white; border: 1px solid #e8eaed; border-radius: 8px; padding: 16px 20px; margin-bottom: 12px; }
+    .insight-card .metric-row { display: flex; align-items: center; gap: 12px; margin: 6px 0; }
+    .insight-card .metric-row .label { width: 100px; font-size: 12px; color: #5f6368; flex-shrink: 0; }
+    .insight-card .metric-row .bar-wrap { flex: 1; height: 20px; background: #f1f3f4; border-radius: 10px; overflow: hidden; position: relative; }
+    .insight-card .metric-row .bar { height: 100%; border-radius: 10px; transition: width 0.4s ease; min-width: 4px; }
+    .insight-card .metric-row .val { width: 50px; text-align: right; font-size: 14px; font-weight: 500; color: #202124; flex-shrink: 0; }
+    .insight-card .outlet-name { font-size: 15px; font-weight: 500; color: #202124; margin-bottom: 8px; }
+    .insight-total { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .insight-total .tp { text-align: center; padding: 12px; background: #f8f9fa; border-radius: 8px; }
+    .insight-total .tp .n { font-size: 26px; font-weight: 500; color: #202124; }
+    .insight-total .tp .l { font-size: 11px; color: #5f6368; margin-top: 2px; letter-spacing: 0.3px; text-transform: uppercase; }
+    .bar-blue { background: #1a73e8; }
+    .bar-green { background: #1e8e3e; }
+    .bar-orange { background: #e37400; }
+    .bar-purple { background: #9334e6; }
+</style>
+<div class="card">
+    <div class="flex-between"><h2>Insights (7 days)</h2><button class="close-btn" onclick="toggle('insightsSection')">&times;</button></div>
+    <div class="insight-total">
+        <div class="tp"><div class="n">{{ tv }}</div><div class="l">Views</div></div>
+        <div class="tp"><div class="n">{{ tc }}</div><div class="l">Clicks</div></div>
+        <div class="tp"><div class="n">{{ tca }}</div><div class="l">Calls</div></div>
+        <div class="tp"><div class="n">{{ td }}</div><div class="l">Directions</div></div>
+    </div>
+    {% for d in data %}
+    <div class="insight-card">
+        <div class="outlet-name">{{ d.o.name }}</div>
+        <div class="metric-row">
+            <span class="label">Views</span>
+            <div class="bar-wrap"><div class="bar bar-blue" style="width:{% if max_views > 0 %}{{ (d.a.views / max_views * 100)|int }}{% else %}0{% endif %}%"></div></div>
+            <span class="val">{{ d.a.views }}</span>
+        </div>
+        <div class="metric-row">
+            <span class="label">Clicks</span>
+            <div class="bar-wrap"><div class="bar bar-green" style="width:{% if max_clicks > 0 %}{{ (d.a.website_clicks / max_clicks * 100)|int }}{% else %}0{% endif %}%"></div></div>
+            <span class="val">{{ d.a.website_clicks }}</span>
+        </div>
+        <div class="metric-row">
+            <span class="label">Calls</span>
+            <div class="bar-wrap"><div class="bar bar-orange" style="width:{% if max_calls > 0 %}{{ (d.a.call_clicks / max_calls * 100)|int }}{% else %}0{% endif %}%"></div></div>
+            <span class="val">{{ d.a.call_clicks }}</span>
+        </div>
+        <div class="metric-row">
+            <span class="label">Directions</span>
+            <div class="bar-wrap"><div class="bar bar-purple" style="width:{% if max_dir > 0 %}{{ (d.a.direction_requests / max_dir * 100)|int }}{% else %}0{% endif %}%"></div></div>
+            <span class="val">{{ d.a.direction_requests }}</span>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+</div>
+
+<!-- ===== CALENDAR ===== -->
+<div id="calendarSection" style="display:none;margin-bottom:16px">
+<div class="card">
+    <div class="flex-between"><h2>📅 This Month</h2><button class="close-btn" onclick="toggle('calendarSection')">&times;</button></div>
+    {% if cal %}
+    <div style="font-size:13px">
+        {% set current_date = namespace(val="") %}
+        {% for c in cal %}
+        {% if c.date != current_date.val %}
+        {% set current_date.val = c.date %}
+        <div style="font-weight:600;color:#202124;padding:8px 0 4px;border-top:1px solid #f1f3f4;margin-top:4px">{{ c.date }}</div>
+        {% endif %}
+        <div class="inline-flex gap" style="padding:3px 0 3px 12px">
+            <span class="badge {% if c.status == 'posted' %}badge-success{% elif c.status == 'failed' %}badge-danger{% else %}badge-warning{% endif %}" style="font-size:10px">{{ c.status }}</span>
+            <span>{{ c.title }}</span>
+            <span style="color:#5f6368;font-size:11px">{{ c.outlet }}</span>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-muted" style="padding:12px 0">No posts scheduled this month.</p>
+    {% endif %}
+</div>
+</div>
+
+<!-- ===== REVIEWS ===== -->
+<div id="reviewsSection" style="display:none;margin-bottom:16px">
+<div class="card">
+    <div class="flex-between"><h2>⭐ Recent Reviews</h2><button class="close-btn" onclick="toggle('reviewsSection')">&times;</button></div>
+    {% set has_reviews = false %}
+    {% for d in data %}
+        {% if d.reviews %}
+            {% set has_reviews = true %}
+            {% for r in d.reviews %}
+            <div style="padding:10px 0;border-bottom:1px solid #f1f3f4">
+                <div class="flex-between">
+                    <strong>{{ r.name }}</strong>
+                    <span style="color:{% if r.rating|int >= 4 %}#1e8e3e{% elif r.rating|int >= 3 %}#e37400{% else %}#d93025{% endif %}">
+                        {% for _ in range(r.rating|int) %}★{% endfor %}{% for _ in range(5 - r.rating|int) %}☆{% endfor %}
+                    </span>
+                </div>
+                <p style="font-size:13px;color:#202124;margin:4px 0">{{ r.comment[:200] }}{% if r.comment|length > 200 %}...{% endif %}</p>
+                <div style="font-size:11px;color:#5f6368;margin-top:4px">{{ d.o.name }}</div>
+            </div>
+            {% endfor %}
+        {% endif %}
+    {% endfor %}
+    {% if not has_reviews %}
+    <p class="text-muted" style="padding:12px 0">No reviews yet. Connect Google account to fetch reviews.</p>
+    {% endif %}
+</div>
+</div>
+
+<style>
+/* ===== COMPANY OVERVIEW ===== */
+.company-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 20px; margin-bottom: 24px; }
+.co-card { background: white; border-radius: 12px; cursor: pointer; transition: all 0.25s ease; border: 1px solid #e0d6c8; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.05); }
+.co-card:hover { transform: translateY(-4px); box-shadow: 0 8px 25px rgba(88,50,36,0.15); border-color: #E0B161; }
+.co-card:hover .co-footer { color: #E0B161; }
+.co-head { padding: 20px 22px 0; }
+.co-name { font-size: 19px; font-weight: 700; color: #583224; margin-bottom: 1px; }
+.co-meta { font-size: 12px; color: #999; margin-bottom: 12px; }
+.co-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 0 22px; margin-bottom: 14px; }
+.co-stat { text-align: center; padding: 10px 4px; background: #faf8f5; border-radius: 8px; }
+.co-num { display: block; font-size: 22px; font-weight: 700; color: #202124; line-height: 1.2; }
+.co-lbl { display: block; font-size: 10px; color: #999; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; }
+.co-chart { padding: 0 22px 6px; }
+.co-bar-row { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+.co-bar-lbl { width: 48px; font-size: 10px; color: #999; text-align: right; flex-shrink: 0; }
+.co-bar-track { flex: 1; height: 8px; background: #f1f3f4; border-radius: 4px; overflow: hidden; }
+.co-bar { height: 100%; border-radius: 4px; transition: width 0.6s ease; min-width: 2px; }
+.co-bar-blue { background: linear-gradient(90deg, #1a73e8, #4a9af5); }
+.co-bar-green { background: linear-gradient(90deg, #1e8e3e, #34a853); }
+.co-bar-orange { background: linear-gradient(90deg, #e37400, #f9ab00); }
+.co-bar-purple { background: linear-gradient(90deg, #9334e6, #c058ff); }
+.co-footer { padding: 10px 22px; border-top: 1px solid #f0ebe2; font-size: 12px; color: #bbb; text-align: center; transition: color 0.2s; letter-spacing: 0.3px; }
+</style>
+
+<!-- ===== COMPANY OVERVIEW ===== -->
+<div id="companyOverview">
+  <div class="company-grid">
+    {% for item in companies %}
+    {% set c = item.c %}
+    {% set no = item.outlets|length %}
+    {% set bar_w = 'width:' ~ (item.tv / max_cv * 100)|int ~ '%' if max_cv > 0 else 'width:0' %}
+    {% set bar_c = 'width:' ~ (item.tc / max_cc * 100)|int ~ '%' if max_cc > 0 else 'width:0' %}
+    {% set bar_ca = 'width:' ~ (item.tca / max_ca * 100)|int ~ '%' if max_ca > 0 else 'width:0' %}
+    {% set bar_d = 'width:' ~ (item.td / max_cd * 100)|int ~ '%' if max_cd > 0 else 'width:0' %}
+    <div class="co-card" onclick="showCompany({{ c.id }})">
+      <div class="co-head">
+        <div class="co-name">{{ c.name }}</div>
+        <div class="co-meta">{{ no }} outlet{% if no != 1 %}s{% endif %} · {{ item.tp }} posted today</div>
+      </div>
+      <div class="co-stats">
+        <div class="co-stat"><span class="co-num">{{ item.tv }}</span><span class="co-lbl">Views</span></div>
+        <div class="co-stat"><span class="co-num">{{ item.tc }}</span><span class="co-lbl">Clicks</span></div>
+        <div class="co-stat"><span class="co-num">{{ item.tca }}</span><span class="co-lbl">Calls</span></div>
+        <div class="co-stat"><span class="co-num">{{ item.td }}</span><span class="co-lbl">Dir.</span></div>
+      </div>
+      <div class="co-chart">
+        <div class="co-bar-row"><span class="co-bar-lbl">Views</span><div class="co-bar-track"><div class="co-bar co-bar-blue" style="{{ bar_w }}"></div></div></div>
+        <div class="co-bar-row"><span class="co-bar-lbl">Clicks</span><div class="co-bar-track"><div class="co-bar co-bar-green" style="{{ bar_c }}"></div></div></div>
+        <div class="co-bar-row"><span class="co-bar-lbl">Calls</span><div class="co-bar-track"><div class="co-bar co-bar-orange" style="{{ bar_ca }}"></div></div></div>
+        <div class="co-bar-row"><span class="co-bar-lbl">Dir.</span><div class="co-bar-track"><div class="co-bar co-bar-purple" style="{{ bar_d }}"></div></div></div>
+      </div>
+      <div class="co-footer">Click to view outlets →</div>
+    </div>
+    {% endfor %}
+    {% if uncategorized %}
+    <div class="co-card" onclick="showCompany('uncat')">
+      <div class="co-head">
+        <div class="co-name" style="color:#5f6368">Uncategorized</div>
+        <div class="co-meta">{{ uncategorized|length }} outlet{% if uncategorized|length != 1 %}s{% endif %}</div>
+      </div>
+      <div class="co-stats">
+        <div class="co-stat"><span class="co-num" style="color:#999">—</span><span class="co-lbl">Views</span></div>
+        <div class="co-stat"><span class="co-num" style="color:#999">—</span><span class="co-lbl">Clicks</span></div>
+        <div class="co-stat"><span class="co-num" style="color:#999">—</span><span class="co-lbl">Calls</span></div>
+        <div class="co-stat"><span class="co-num" style="color:#999">—</span><span class="co-lbl">Dir.</span></div>
+      </div>
+      <div class="co-footer">Click to view outlets →</div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- ===== COMPANY DETAIL SECTIONS (hidden, one per company) ===== -->
+{% for item in companies %}
+{% set c = item.c %}
+{% set c_outlets = item.outlets %}
+<div id="detail-{{ c.id }}" class="company-detail" style="display:none">
+  <div style="margin-bottom:16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+    <button class="btn btn-outline btn-sm" onclick="showOverview()" style="font-weight:500">← Back to Companies</button>
+    <span style="font-size:18px;font-weight:600;color:#583224" id="co-name-{{ c.id }}">{{ c.name }}</span>
+    <span style="font-size:13px;color:#999">{{ c_outlets|length }} outlet{% if c_outlets|length != 1 %}s{% endif %}</span>
+    <button class="btn btn-outline btn-sm" onclick="toggle('editCo-{{ c.id }}')">Edit</button>
+    <button class="btn btn-danger btn-sm" onclick="if(confirm('Delete company &#39;{{ c.name }}&#39; and all its outlets?')){document.getElementById('delCo-{{ c.id }}').submit()}">Delete Company</button>
+    <form id="delCo-{{ c.id }}" method="POST" action="/companies/{{ c.id }}/delete" style="display:none"></form>
+  </div>
+  <div id="editCo-{{ c.id }}" style="display:none;margin-bottom:12px">
+    <form method="POST" action="/companies/{{ c.id }}/edit" class="inline-flex gap">
+      <input type="text" name="name" value="{{ c.name }}" required style="padding:6px 10px;border:1px solid #dadce0;border-radius:4px;font-size:13px">
+      <button type="submit" class="btn btn-primary btn-sm">Save</button>
+      <button type="button" class="btn btn-outline btn-sm" onclick="toggle('editCo-{{ c.id }}')">Cancel</button>
+    </form>
+  </div>
+
+  {% if c_outlets %}
+  <div class="outlet-grid">
+    {% for d in c_outlets %}
+    {% set o = d.o %}
+    {% set section_id = 'm-' ~ o.id %}
+    <div class="outlet-card" style="border-top:3px solid {{ o.accent_color or '#D4645C' }};margin-bottom:16px">
+      <div class="outlet-head" onclick="toggle('{{ section_id }}')" style="cursor:pointer">
+        <div>
+          <div class="name">{{ o.name }}</div>
+          <div class="email">{{ o.google_account_email or '' }}</div>
+        </div>
+        <div class="inline-flex gap">
+          {% if o.google_account and o.google_account.get_oauth_token() and o.google_location_id %}
+          <span class="oauth-pill ok">&#10003;</span>
+          {% else %}
+          <span class="oauth-pill no">&#10007;</span>
+          {% endif %}
+          <span style="font-size:11px;color:#999">&#9660;</span>
+        </div>
+      </div>
+      <div class="outlet-body">
+        <div class="outlet-status-row">
+          {% if d.today %}
+            {% if d.today.is_posted %}
+            <span class="badge badge-success">&#10003; Posted</span>
+            <span style="font-size:14px">{{ d.today.title }}{% if d.today.price %} — ${{ "%.2f"|format(d.today.price) }}{% endif %}</span>
+            {% elif d.today.status == 'failed' %}
+            <span class="badge badge-danger">&#10007; Failed</span>
+            <span style="font-size:14px;color:#C62828">{{ d.today.title }}</span>
+            <form method="POST" action="/outlets/{{ o.id }}/post-existing/{{ d.today.id }}" style="display:inline"><button class="btn btn-outline-primary btn-sm">Retry</button></form>
+            {% else %}
+            <span class="badge badge-warning">Pending</span>
+            <span style="font-size:14px">{{ d.today.title }}</span>
+            <form method="POST" action="/outlets/{{ o.id }}/post-existing/{{ d.today.id }}" style="display:inline"><button class="btn btn-outline-primary btn-sm">Post Now</button></form>
+            {% endif %}
+          {% else %}
+          <span class="badge badge-neutral">No post today</span>
+          {% endif %}
+        </div>
+        <div class="outlet-analytics">
+          <div class="metric"><div class="val">{{ d.a.views }}</div><div class="lbl">Views</div></div>
+          <div class="metric"><div class="val">{{ d.a.website_clicks }}</div><div class="lbl">Clicks</div></div>
+          <div class="metric"><div class="val">{{ d.a.call_clicks }}</div><div class="lbl">Calls</div></div>
+          <div class="metric"><div class="val">{{ d.a.direction_requests }}</div><div class="lbl">Directions</div></div>
+        </div>
+        <div class="outlet-actions">
+          <button class="btn btn-primary" onclick="openModal({{ o.id }}, '{{ o.name|e }}')">+ New Post</button>
+          <button class="btn btn-outline btn-sm" onclick="toggle('{{ section_id }}')">⚙ Manage</button>
+          <button class="btn btn-outline btn-sm" onclick="toggle('{{ section_id }}')">Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="if(confirm('Delete outlet {{ o.name|e }} and all its posts?')){document.getElementById('delOutlet-{{ o.id }}').submit()}">Delete</button>
+          <form id="delOutlet-{{ o.id }}" method="POST" action="/outlets/{{ o.id }}/delete" style="display:none"></form>
+        </div>
+        <div id="{{ section_id }}" class="manage-section" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid #F0EBE2">
+          <div class="card-header"><h3>Settings</h3></div>
+          <form method="POST" action="/outlets/{{ o.id }}/edit" style="margin-bottom:12px">
+            <div class="form-row">
+              <div class="form-group"><label>Name</label><input type="text" name="name" value="{{ o.name }}" required></div>
+              <div class="form-group"><label>Email</label><input type="email" name="google_account_email" value="{{ o.google_account_email or '' }}"></div>
+            </div>
+            <div class="form-group"><label>Location ID</label><input type="text" name="google_location_id" value="{{ o.google_location_id or '' }}" placeholder="accounts/.../locations/..."></div>
+            <div class="form-group">
+              <label>Google Account</label>
+              <select name="google_account_id">
+                <option value="0">— None —</option>
+                {% for a in accounts %}
+                <option value="{{ a.id }}" {% if o.google_account_id == a.id %}selected{% endif %}>{{ a.email or 'Account #' ~ a.id }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Timezone</label>
+                <select name="timezone">
+                  <option value="US/Eastern" {% if o.timezone == 'US/Eastern' %}selected{% endif %}>US/Eastern</option>
+                  <option value="US/Central" {% if o.timezone == 'US/Central' %}selected{% endif %}>US/Central</option>
+                  <option value="US/Mountain" {% if o.timezone == 'US/Mountain' %}selected{% endif %}>US/Mountain</option>
+                  <option value="US/Pacific" {% if o.timezone == 'US/Pacific' %}selected{% endif %}>US/Pacific</option>
+                  <option value="UTC" {% if o.timezone == 'UTC' %}selected{% endif %}>UTC</option>
+                  <option value="Asia/Kolkata" {% if o.timezone == 'Asia/Kolkata' %}selected{% endif %}>Asia/Kolkata</option>
+                </select>
+              </div>
+              <div class="form-group"><label>Post Time</label><input type="time" name="post_time" value="{{ o.post_time }}"></div>
+            </div>
+            <div class="form-group">
+              <label>Accent</label>
+              <div class="inline-flex" style="flex-wrap:wrap;gap:6px">
+                {% for c2 in colors %}
+                <label style="cursor:pointer">
+                  <input type="radio" name="accent_color" value="{{ c2.value }}" {% if o.accent_color == c2.value %}checked{% endif %} style="display:none">
+                  <span class="color-swatch" style="background:{{ c2.value }}" onclick="pickColor(this)"></span>
+                </label>
+                {% endfor %}
+              </div>
+            </div>
+            <div class="inline-flex gap"><label><input type="checkbox" name="is_active" value="true" {% if o.is_active %}checked{% endif %}> Active</label></div>
+            <div class="flex gap" style="margin-top:10px">
+              <button type="submit" class="btn btn-primary btn-sm">Save</button>
+              {% if o.google_account and o.google_account.get_oauth_token() %}
+              <a href="/auth/google/{{ o.id }}" class="btn btn-outline-primary btn-sm">Re-auth Google</a>
+              {% else %}
+              <a href="/auth/google/{{ o.id }}" class="btn btn-outline-primary btn-sm">Connect Google</a>
+              {% endif %}
+              <span class="text-muted" style="font-size:11px">Delete outlet: use the red button above</span>
+            </div>
+          </form>
+          <div class="card-header" style="margin-top:14px"><h3>Templates</h3></div>
+          <div style="margin-bottom:8px;font-size:13px;color:#888">
+            {% if d.templates %}
+            {% for t in d.templates %}
+            <span class="badge badge-info" style="margin:2px">{{ t.name }}</span>
+            {% endfor %}
+            {% else %}<span class="text-muted">No custom templates</span>{% endif %}
+          </div>
+          <form method="POST" action="/outlets/{{ o.id }}/template/new" class="form-row" style="margin-bottom:8px">
+            <div class="form-group"><input type="text" name="name" placeholder="Template name" required></div>
+            <div class="form-group">
+              <select name="preset" onchange="loadPreset(this)">
+                <option value="">Load preset...</option>
+                {% for key, val in presets.items() %}
+                <option value="{{ val }}">{{ key }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group" style="grid-column:span 2"><textarea name="body_template" rows="2" placeholder="Jinja2 template body"></textarea></div>
+            <div class="form-row" style="grid-column:span 2">
+              <div class="form-group">
+                <select name="cta_type">
+                  <option value="LEARN_MORE">Learn More</option>
+                  <option value="BOOK">Book</option>
+                  <option value="ORDER">Order</option>
+                  <option value="SHOP">Shop</option>
+                  <option value="SIGN_UP">Sign Up</option>
+                  <option value="CALL">Call</option>
+                </select>
+              </div>
+              <div class="form-group"><input type="text" name="cta_url" placeholder="CTA URL (optional)"></div>
+            </div>
+            <div><button type="submit" class="btn btn-outline-primary btn-sm">Add Template</button></div>
+          </form>
+          {% if d.templates %}
+          <div style="font-size:12px;color:#999">
+            {% for t in d.templates %}
+            <div class="inline-flex gap" style="margin:2px 0"><span>{{ t.name }}</span><form method="POST" action="/templates/{{ t.id }}/delete" style="display:inline"><button class="close-btn" style="font-size:14px">&times;</button></form></div>
+            {% endfor %}
+          </div>
+          {% endif %}
+          <div class="card-header" style="margin-top:14px"><h3>Social Connect</h3></div>
+          <form method="POST" action="/outlets/{{ o.id }}/social-connect" style="margin-bottom:8px;font-size:13px">
+            <div class="form-group"><label>FB Page ID</label><input type="text" name="fb_page_id" value="{{ o.fb_page_id or '' }}" placeholder="Page ID"></div>
+            <div class="form-group"><label>IG Business ID</label><input type="text" name="ig_business_id" value="{{ o.ig_business_id or '' }}" placeholder="IG Business ID"></div>
+            <div class="form-group"><label>FB Page Token</label><input type="password" name="fb_page_token" value="{{ o.fb_page_token or '' }}" placeholder="Paste FB page token"></div>
+            <button type="submit" class="btn btn-outline-primary btn-sm">Save Social</button>
+          </form>
+          <div class="card-header" style="margin-top:14px"><h3>Import from GBP</h3></div>
+          <form method="POST" action="/outlets/{{ o.id }}/import-gbp" style="margin-bottom:8px">
+            <p class="text-muted" style="margin-bottom:8px">Fetch existing posts and reviews from your Google Business Profile.</p>
+            <button type="submit" class="btn btn-outline-primary btn-sm" onclick="return confirm('Import existing GBP data for this outlet?')">Import Now</button>
+          </form>
+          <div class="card-header" style="margin-top:14px"><h3>Recent Posts ({{ d.total }})</h3></div>
+          <div style="font-size:13px;max-height:200px;overflow-y:auto">
+            {% set specs = d.all_specials %}
+            {% if specs %}
+            {% for s in specs[:10] %}
+            <div class="inline-flex flex-wrap gap" style="margin:4px 0;padding:4px 0;border-bottom:1px solid #F5F0E8">
+              <span class="badge {% if s.is_posted %}badge-success{% elif s.status == 'failed' %}badge-danger{% else %}badge-warning{% endif %}" style="font-size:10px">{{ s.post_date.isoformat() }}</span>
+              <span>{{ s.title[:40] }}{% if s.title|length > 40 %}...{% endif %}</span>
+              {% if not s.is_posted and s.status != 'failed' %}
+              <form method="POST" action="/outlets/{{ o.id }}/post-existing/{{ s.id }}" style="display:inline"><button class="btn btn-outline-primary btn-sm" style="font-size:10px;padding:2px 8px">Post</button></form>
+              {% endif %}
+            </div>
+            {% endfor %}
+            {% else %}<span class="text-muted">No posts yet</span>{% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="text-muted" style="padding:20px 0">No outlets in this company yet.</p>
+  {% endif %}
+
+  <div style="margin-top:4px;padding:14px;background:#f9f7f4;border-radius:8px">
+    <button class="btn btn-outline-gold btn-sm" onclick="toggle('addOutlet-{{ c.id }}')">+ Add Outlet to {{ c.name }}</button>
+    <div id="addOutlet-{{ c.id }}" style="display:none;margin-top:12px">
+      <form method="POST" action="/companies/{{ c.id }}/outlets/new">
+        <div class="form-row">
+          <div class="form-group"><label>Outlet Name</label><input type="text" name="name" required placeholder="e.g. Downtown Cafe"></div>
+          <div class="form-group"><label>Email</label><input type="email" name="google_account_email" placeholder="manager@gmail.com"></div>
+        </div>
+        <div class="form-group"><label>Location ID</label><input type="text" name="google_location_id" placeholder="accounts/.../locations/..."></div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Timezone</label>
+            <select name="timezone">
+              <option value="US/Eastern">US/Eastern</option>
+              <option value="US/Central">US/Central</option>
+              <option value="US/Mountain">US/Mountain</option>
+              <option value="US/Pacific">US/Pacific</option>
+              <option value="UTC" selected>UTC</option>
+              <option value="Asia/Kolkata">Asia/Kolkata</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Post Time</label><input type="time" name="post_time" value="09:00"></div>
+        </div>
+        <div class="form-group">
+          <label>Accent</label>
+          <div class="inline-flex" style="flex-wrap:wrap;gap:6px">
+            {% for c2 in colors %}
+            <label style="cursor:pointer">
+              <input type="radio" name="accent_color" value="{{ c2.value }}" {% if c2.value == '#D4645C' %}checked{% endif %} style="display:none">
+              <span class="color-swatch" style="background:{{ c2.value }}" onclick="pickColor(this)"></span>
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="flex gap" style="margin-top:10px">
+          <button type="submit" class="btn btn-primary btn-sm">Create</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="toggle('addOutlet-{{ c.id }}')">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endfor %}
+
+<!-- ===== UNCATEGORIZED DETAIL ===== -->
+{% if uncategorized %}
+<div id="detail-uncat" class="company-detail" style="display:none">
+  <div style="margin-bottom:16px;display:flex;align-items:center;gap:12px">
+    <button class="btn btn-outline btn-sm" onclick="showOverview()" style="font-weight:500">← Back to Companies</button>
+    <span style="font-size:18px;font-weight:600;color:#5f6368">Uncategorized</span>
+    <span style="font-size:13px;color:#999">{{ uncategorized|length }} outlet{% if uncategorized|length != 1 %}s{% endif %}</span>
+  </div>
+  <div class="outlet-grid">
+    {% for d in uncategorized %}
+    {% set o = d.o %}
+    {% set section_id = 'mu-' ~ o.id %}
+    <div class="outlet-card" style="border-top:3px solid {{ o.accent_color or '#D4645C' }};margin-bottom:16px">
+      <div class="outlet-head" onclick="toggle('{{ section_id }}')" style="cursor:pointer">
+        <div>
+          <div class="name">{{ o.name }}</div>
+          <div class="email">{{ o.google_account_email or '' }}</div>
+        </div>
+        <div class="inline-flex gap">
+          {% if o.google_account and o.google_account.get_oauth_token() and o.google_location_id %}
+          <span class="oauth-pill ok">&#10003;</span>
+          {% else %}
+          <span class="oauth-pill no">&#10007;</span>
+          {% endif %}
+          <span style="font-size:11px;color:#999">&#9660;</span>
+        </div>
+      </div>
+      <div class="outlet-body">
+        {% set d_today = d.today %}
+        <div class="outlet-status-row">
+          {% if d_today %}
+            {% if d_today.is_posted %}
+            <span class="badge badge-success">&#10003; Posted</span>
+            <span style="font-size:14px">{{ d_today.title }}{% if d_today.price %} — ${{ "%.2f"|format(d_today.price) }}{% endif %}</span>
+            {% elif d_today.status == 'failed' %}
+            <span class="badge badge-danger">&#10007; Failed</span>
+            <span style="font-size:14px;color:#C62828">{{ d_today.title }}</span>
+            <form method="POST" action="/outlets/{{ o.id }}/post-existing/{{ d_today.id }}" style="display:inline"><button class="btn btn-outline-primary btn-sm">Retry</button></form>
+            {% else %}
+            <span class="badge badge-warning">Pending</span>
+            <span style="font-size:14px">{{ d_today.title }}</span>
+            <form method="POST" action="/outlets/{{ o.id }}/post-existing/{{ d_today.id }}" style="display:inline"><button class="btn btn-outline-primary btn-sm">Post Now</button></form>
+            {% endif %}
+          {% else %}
+          <span class="badge badge-neutral">No post today</span>
+          {% endif %}
+        </div>
+        <div class="outlet-analytics">
+          <div class="metric"><div class="val">{{ d.a.views }}</div><div class="lbl">Views</div></div>
+          <div class="metric"><div class="val">{{ d.a.website_clicks }}</div><div class="lbl">Clicks</div></div>
+          <div class="metric"><div class="val">{{ d.a.call_clicks }}</div><div class="lbl">Calls</div></div>
+          <div class="metric"><div class="val">{{ d.a.direction_requests }}</div><div class="lbl">Directions</div></div>
+        </div>
+        <div class="outlet-actions">
+          <button class="btn btn-primary" onclick="openModal({{ o.id }}, '{{ o.name|e }}')">+ New Post</button>
+          <button class="btn btn-outline btn-sm" onclick="toggle('{{ section_id }}')">⚙ Manage</button>
+          <button class="btn btn-outline btn-sm" onclick="toggle('{{ section_id }}')">Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="if(confirm('Delete outlet {{ o.name|e }} and all its posts?')){document.getElementById('delOutlet-{{ o.id }}').submit()}">Delete</button>
+          <form id="delOutlet-{{ o.id }}" method="POST" action="/outlets/{{ o.id }}/delete" style="display:none"></form>
+        </div>
+        <div id="{{ section_id }}" class="manage-section" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid #F0EBE2">
+          <div class="card-header"><h3>Settings</h3></div>
+          <form method="POST" action="/outlets/{{ o.id }}/edit" style="margin-bottom:12px">
+            <div class="form-row">
+              <div class="form-group"><label>Name</label><input type="text" name="name" value="{{ o.name }}" required></div>
+              <div class="form-group"><label>Email</label><input type="email" name="google_account_email" value="{{ o.google_account_email or '' }}"></div>
+            </div>
+            <div class="form-group"><label>Location ID</label><input type="text" name="google_location_id" value="{{ o.google_location_id or '' }}" placeholder="accounts/.../locations/..."></div>
+            <div class="form-group">
+              <label>Google Account</label>
+              <select name="google_account_id">
+                <option value="0">— None —</option>
+                {% for a in accounts %}
+                <option value="{{ a.id }}" {% if o.google_account_id == a.id %}selected{% endif %}>{{ a.email or 'Account #' ~ a.id }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Timezone</label>
+                <select name="timezone">
+                  <option value="US/Eastern" {% if o.timezone == 'US/Eastern' %}selected{% endif %}>US/Eastern</option>
+                  <option value="US/Central" {% if o.timezone == 'US/Central' %}selected{% endif %}>US/Central</option>
+                  <option value="US/Mountain" {% if o.timezone == 'US/Mountain' %}selected{% endif %}>US/Mountain</option>
+                  <option value="US/Pacific" {% if o.timezone == 'US/Pacific' %}selected{% endif %}>US/Pacific</option>
+                  <option value="UTC" {% if o.timezone == 'UTC' %}selected{% endif %}>UTC</option>
+                  <option value="Asia/Kolkata" {% if o.timezone == 'Asia/Kolkata' %}selected{% endif %}>Asia/Kolkata</option>
+                </select>
+              </div>
+              <div class="form-group"><label>Post Time</label><input type="time" name="post_time" value="{{ o.post_time }}"></div>
+            </div>
+            <div class="form-group">
+              <label>Accent</label>
+              <div class="inline-flex" style="flex-wrap:wrap;gap:6px">
+                {% for c2 in colors %}
+                <label style="cursor:pointer"><input type="radio" name="accent_color" value="{{ c2.value }}" {% if o.accent_color == c2.value %}checked{% endif %} style="display:none"><span class="color-swatch" style="background:{{ c2.value }}" onclick="pickColor(this)"></span></label>
+                {% endfor %}
+              </div>
+            </div>
+            <div class="inline-flex gap"><label><input type="checkbox" name="is_active" value="true" {% if o.is_active %}checked{% endif %}> Active</label></div>
+            <div class="flex gap" style="margin-top:10px">
+              <button type="submit" class="btn btn-primary btn-sm">Save</button>
+              {% if o.google_account and o.google_account.get_oauth_token() %}
+              <a href="/auth/google/{{ o.id }}" class="btn btn-outline-primary btn-sm">Re-auth Google</a>
+              {% else %}
+              <a href="/auth/google/{{ o.id }}" class="btn btn-outline-primary btn-sm">Connect Google</a>
+              {% endif %}
+              <span class="text-muted" style="font-size:11px">Delete outlet: use the red button above</span>
+            </div>
+          </form>
+          <div class="card-header" style="margin-top:14px"><h3>Templates</h3></div>
+          <div style="margin-bottom:8px;font-size:13px;color:#888">
+            {% if d.templates %}
+            {% for t in d.templates %}
+            <span class="badge badge-info" style="margin:2px">{{ t.name }}</span>
+            {% endfor %}
+            {% else %}<span class="text-muted">No custom templates</span>{% endif %}
+          </div>
+          <form method="POST" action="/outlets/{{ o.id }}/template/new" class="form-row" style="margin-bottom:8px">
+            <div class="form-group"><input type="text" name="name" placeholder="Template name" required></div>
+            <div class="form-group">
+              <select name="preset" onchange="loadPreset(this)">
+                <option value="">Load preset...</option>
+                {% for key, val in presets.items() %}
+                <option value="{{ val }}">{{ key }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group" style="grid-column:span 2"><textarea name="body_template" rows="2" placeholder="Jinja2 template body"></textarea></div>
+            <div class="form-row" style="grid-column:span 2">
+              <div class="form-group">
+                <select name="cta_type">
+                  <option value="LEARN_MORE">Learn More</option>
+                  <option value="BOOK">Book</option>
+                  <option value="ORDER">Order</option>
+                  <option value="SHOP">Shop</option>
+                  <option value="SIGN_UP">Sign Up</option>
+                  <option value="CALL">Call</option>
+                </select>
+              </div>
+              <div class="form-group"><input type="text" name="cta_url" placeholder="CTA URL (optional)"></div>
+            </div>
+            <div><button type="submit" class="btn btn-outline-primary btn-sm">Add Template</button></div>
+          </form>
+          {% if d.templates %}
+          <div style="font-size:12px;color:#999">
+            {% for t in d.templates %}
+            <div class="inline-flex gap" style="margin:2px 0"><span>{{ t.name }}</span><form method="POST" action="/templates/{{ t.id }}/delete" style="display:inline"><button class="close-btn" style="font-size:14px">&times;</button></form></div>
+            {% endfor %}
+          </div>
+          {% endif %}
+          <div class="card-header" style="margin-top:14px"><h3>Social Connect</h3></div>
+          <form method="POST" action="/outlets/{{ o.id }}/social-connect" style="margin-bottom:8px;font-size:13px">
+            <div class="form-group"><label>FB Page ID</label><input type="text" name="fb_page_id" value="{{ o.fb_page_id or '' }}" placeholder="Page ID"></div>
+            <div class="form-group"><label>IG Business ID</label><input type="text" name="ig_business_id" value="{{ o.ig_business_id or '' }}" placeholder="IG Business ID"></div>
+            <div class="form-group"><label>FB Page Token</label><input type="password" name="fb_page_token" value="{{ o.fb_page_token or '' }}" placeholder="Paste FB page token"></div>
+            <button type="submit" class="btn btn-outline-primary btn-sm">Save Social</button>
+          </form>
+          <div class="card-header" style="margin-top:14px"><h3>Import from GBP</h3></div>
+          <form method="POST" action="/outlets/{{ o.id }}/import-gbp" style="margin-bottom:8px">
+            <p class="text-muted" style="margin-bottom:8px">Fetch existing posts and reviews from your Google Business Profile.</p>
+            <button type="submit" class="btn btn-outline-primary btn-sm" onclick="return confirm('Import existing GBP data for this outlet?')">Import Now</button>
+          </form>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<!-- ===== ACTIVITY LOG ===== -->
+<div class="card" style="margin-top:8px">
+    <div class="card-header" onclick="toggle('logsSection')" style="cursor:pointer">
+        <h3>Activity Log &#9660;</h3>
+    </div>
+    <div id="logsSection">
+    {% if logs %}
+    <div class="activity-feed">
+        {% for log in logs %}
+        {% set outlet_name = outlet_map.get(log.outlet_id, 'Outlet #' ~ log.outlet_id) %}
+        <div class="activity-item">
+            <div class="activity-icon {% if 'success' in log.status or log.status == 'posted' %}success{% elif log.status == 'failed' %}failed{% else %}pending{% endif %}">
+                {% if 'success' in log.status or log.status == 'posted' %}&#10003;{% elif log.status == 'failed' %}&#10007;{% else %}&#9679;{% endif %}
+            </div>
+            <div class="activity-text">
+                <strong>{{ outlet_name }}</strong>
+                {{ 'posted' if 'success' in log.status or log.status == 'posted' else log.status }}
+                <span class="time">{{ log.created_at.strftime('%H:%M') }}</span>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-muted" style="padding:12px 0">No activity yet.</p>
+    {% endif %}
+    </div>
+</div>
+
+{% else %}
+
+<!-- ===== EMPTY STATE ===== -->
+<div class="setup-banner">
+    <h2>&#9670; Welcome to GBP Auto Poster</h2>
+    <p>Post daily specials to your Google Business Profiles and track performance — all from one place.</p>
+    <button class="btn btn-primary" style="font-size:15px;padding:12px 28px;margin:10px 0" onclick="toggle('addCompanySection')">+ Add Your First Company</button>
+    <div class="steps">
+        <div class="step"><div class="num">1</div><p>Add a company — then add outlets</p></div>
+        <div class="step"><div class="num">2</div><p>Connect Google account (OAuth)</p></div>
+        <div class="step"><div class="num">3</div><p>Post specials — images auto-generated</p></div>
+    </div>
+</div>
+<div id="addCompanySection" style="display:none;margin-bottom:16px">
+<div class="card" style="max-width:480px">
+    <div class="flex-between"><h2>New Company</h2><div><button class="btn btn-sm btn-outline" onclick="toggle('addCompanySection')" style="margin-right:8px">← Back</button><button class="close-btn" onclick="toggle('addCompanySection')">&times;</button></div></div>
+    <form method="POST" action="/companies/new">
+        <div class="form-group">
+            <label>Company Name</label>
+            <input type="text" name="name" required placeholder="e.g. Upper Crust Bakery">
+        </div>
+        <div class="flex gap" style="margin-top:12px">
+            <button type="submit" class="btn btn-gold">Create Company</button>
+            <button type="button" class="btn btn-outline" onclick="toggle('addCompanySection')">Cancel</button>
+        </div>
+    </form>
+</div>
+</div>
+
+{% endif %}
+
+<!-- ===== POST MODAL ===== -->
+<div id="postModal" class="modal-overlay">
+    <div class="modal">
+        <button class="close-btn" onclick="closeModal()">&times;</button>
+        <h2>New Post for <span id="modalOutletName"></span></h2>
+        <p class="text-muted" style="margin-bottom:14px">Fill in the details. The image will be generated automatically.</p>
+        <form id="postForm" method="POST" enctype="multipart/form-data">
+            <div class="form-group">
+                <label>Title *</label>
+                <input type="text" name="title" required placeholder="e.g. Summer Smoothie Bowl">
+            </div>
+            <div class="form-group">
+                <label>Description</label>
+                <textarea name="description" rows="2" placeholder="Optional description"></textarea>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Price ($)</label>
+                    <input type="number" name="price" step="0.01" min="0" value="0" placeholder="9.99">
+                </div>
+                <div class="form-group">
+                    <label>Was ($)</label>
+                    <input type="number" name="orig" step="0.01" min="0" value="0" placeholder="12.99">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Post Date</label>
+                <input type="date" name="date_str" value="{{ today.isoformat() }}">
+            </div>
+            <div class="form-group">
+                <label>Upload Photo (optional)</label>
+                <input type="file" name="image" accept="image/*" style="font-size:13px">
+                <small class="text-muted">Leave empty to auto-generate image</small>
+            </div>
+            <div class="form-group">
+                <label>Post to</label>
+                <div class="inline-flex gap" style="flex-wrap:wrap">
+                    <label style="cursor:pointer;font-size:13px"><input type="checkbox" value="google" checked onchange="updatePlatforms()"> Google</label>
+                    <label style="cursor:pointer;font-size:13px"><input type="checkbox" value="facebook" onchange="updatePlatforms()"> Facebook</label>
+                    <label style="cursor:pointer;font-size:13px"><input type="checkbox" value="instagram" onchange="updatePlatforms()"> Instagram</label>
+                </div>
+                <input type="hidden" name="platforms" id="platformsValue" value="google">
+            </div>
+            <div style="margin-top:16px;display:flex;gap:10px">
+                <button type="submit" class="btn btn-primary" style="flex:1">Create & Post</button>
+                <button type="button" class="btn btn-outline" onclick="closeModal()">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function loadPreset(sel) {
+    var ta = sel.closest('form').querySelector('textarea[name="body_template"]');
+    if (ta && sel.value) ta.value = sel.value;
+}
+function toggle(id) {
+    var el = document.getElementById(id);
+    if (el) el.style.display = el.style.display === 'none' ? 'block' : 'none';
+}
+function openModal(id, name) {
+    document.getElementById('modalOutletName').textContent = name;
+    document.getElementById('postForm').action = '/outlets/' + id + '/post-now';
+    document.getElementById('postModal').classList.add('active');
+}
+function closeModal() {
+    document.getElementById('postModal').classList.remove('active');
+}
+document.getElementById('postModal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+});
+setTimeout(function(){ var f = document.getElementById('flash'); if(f) f.remove(); }, 8000);
+function pickColor(el) {
+    el.parentElement.querySelector('input').checked = true;
+    document.querySelectorAll('.color-swatch').forEach(function(s) { s.style.borderColor = 'transparent'; });
+    el.style.borderColor = '#E0B161';
+}
+function updatePlatforms() {
+    var checked = document.querySelectorAll('#postForm input[type="checkbox"]:checked');
+    var vals = [];
+    checked.forEach(function(cb) { vals.push(cb.value); });
+    document.getElementById('platformsValue').value = vals.join(',');
+}
+function showCompany(id) {
+    document.getElementById('companyOverview').style.display = 'none';
+    var details = document.querySelectorAll('.company-detail');
+    for (var i = 0; i < details.length; i++) details[i].style.display = 'none';
+    var el = document.getElementById('detail-' + id);
+    if (el) el.style.display = 'block';
+}
+function showOverview() {
+    document.getElementById('companyOverview').style.display = 'block';
+    var details = document.querySelectorAll('.company-detail');
+    for (var i = 0; i < details.length; i++) details[i].style.display = 'none';
+}
+</script>
+
+{% endblock %}
